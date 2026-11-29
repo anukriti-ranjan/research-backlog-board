@@ -13,7 +13,7 @@ _site/
 # tracked; real ideas, sources and archives stay local.
 ideas/*.md
 !ideas/_template.md
-sources/*.md
+sources/*
 !sources/_template.md
 !sources/README.md
 archive/
@@ -25,4 +25,3 @@ index.html
 
 # Local pointers and binaries
 .research-board
-sources/*.pdf

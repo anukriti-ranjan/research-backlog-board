@@ -14,7 +14,7 @@ clone immediately usable and safe to publish.
 
 ```
 ideas/_template.md     idea skeleton (tracked); real ideas/*.md are git-ignored
-sources/_template.md   source skeleton; real sources/*.md are git-ignored
+sources/_template.md   source skeleton; real sources/*.md + sources/<slug>/ are git-ignored
 archive/               dropped ideas (git-ignored)
 board.md               board title and policy (tracked)
 board.py               parser + scorer + static board + local server
@@ -54,18 +54,29 @@ the board in its own repo and install the CLI there
 
 ## Adding a source and an idea
 
+A source can be a paper, blog post, feature launch, docs page, repo, talk, or
+dataset. Give it a `kind` and, where relevant, a canonical `url`; local
+artifacts go in `sources/<slug>/`.
+
 ```bash
+# a paper
 research-board new-source causal-memory \
-  --title "Causal memory for agents" \
-  --short "Causal memory" \
-  --arxiv "2601.00000"
+  --kind paper --title "Causal memory for agents" --short "Causal memory" --arxiv "2601.00000"
+
+# a blog post or feature launch, with local copies
+research-board new-source code-mode \
+  --kind feature --title "Code Mode: agents that write code instead of calling tools" \
+  --short "Code Mode" --url "https://example.com/code-mode" \
+  --file ~/Downloads/cloudflare-code-mode.pdf
 
 research-board new-idea mem-write-policy \
   --source causal-memory \
   --title "Does write-time selection beat read-time retrieval?"
 ```
 
-Edit `ideas/mem-write-policy.md`, then `research-board build`. The idea is not on the board until it has a `source` that exists in `sources/`.
+`--file` copies each file into `sources/<slug>/` and records `local_dir`. Edit
+`ideas/mem-write-policy.md`, then `research-board build`. The idea is not on the
+board until it has a `source` that exists in `sources/`.
 
 ## Multi-agent workflow
 
@@ -172,10 +183,15 @@ Source frontmatter:
 | field | meaning |
 |---|---|
 | `id` | slug used by `source:` in ideas |
-| `title` | full paper or project title |
+| `title` | full title |
 | `short` | label on cards and in filters |
-| `arxiv` | optional |
-| `pdf_url` | optional, canonical link |
+| `kind` | `paper`, `blog`, `feature`, `docs`, `repo`, `talk`, `dataset`, `other` |
+| `url` | canonical link (blog/feature/docs/repo); optional for papers |
+| `author` | person or org |
+| `date` | publication or launch date |
+| `local_dir` | folder of local artifacts, e.g. `sources/code-mode` |
+| `arxiv` | optional arXiv id |
+| `pdf_url` | optional canonical PDF |
 | `status` | free text (`active`, `paused`, `done`) |
 
 ## Status rules
@@ -250,11 +266,16 @@ The board is a static page. For GitHub Pages:
 
 Local alternative: `python3 board.py serve`. For a quick read-only share, `python3 -m http.server` and open `board.html`.
 
-## PDFs
+## Local artifacts
 
-PDFs live in `sources/` and are git-ignored (`sources/*.pdf`). The metadata file carries `arxiv` and `pdf_url`, so the board is reproducible without binaries. Name local copies `<arxiv-id>.pdf`.
+Artifacts live in `sources/<slug>/` (PDFs, saved HTML, screenshots, notes) and
+are git-ignored. The metadata file carries `kind`, `url`, `arxiv`, and
+`pdf_url`, so the board stays reproducible without binaries. `new-source --file`
+copies a file in and records `local_dir`.
 
-If you need PDFs versioned (private corpus, no stable URL), use Git LFS and remove the ignore line. Do not commit PDFs directly to a code repo.
+If you need artifacts versioned (private corpus, no stable URL), use Git LFS and
+remove the `sources/*` ignore rule. Do not commit binaries directly to a code
+repo.
 
 ## Why files, not Trello/Notion/GitHub Projects
 

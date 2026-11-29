@@ -116,7 +116,7 @@ def _default_root() -> Path:
 ROOT = _default_root()
 IDEAS = ROOT / "ideas"
 SOURCES = ROOT / "sources"
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 STATUSES = ["backlog", "active", "killed-feasibility", "killed-impact", "done"]
 LABELS = {
@@ -230,6 +230,11 @@ def load_sources() -> dict:
             "id": sid,
             "title": str(meta.get("title") or sid),
             "short": str(meta.get("short") or meta.get("title") or sid),
+            "kind": str(meta.get("kind") or "other"),
+            "url": str(meta.get("url") or meta.get("pdf_url") or ""),
+            "author": str(meta.get("author") or ""),
+            "date": str(meta.get("date") or ""),
+            "local_dir": str(meta.get("local_dir") or ""),
             "arxiv": str(meta.get("arxiv") or ""),
             "pdf_url": str(meta.get("pdf_url") or ""),
             "body": body,
@@ -255,7 +260,8 @@ def load_ideas(sources: dict) -> list[dict]:
             missing.add(src)
             sources[src] = {
                 "id": src, "title": src, "short": src,
-                "arxiv": "", "pdf_url": "", "body": "",
+                "kind": "other", "url": "", "author": "", "date": "",
+                "local_dir": "", "arxiv": "", "pdf_url": "", "body": "",
             }
         ideas.append(meta)
     if problems:
@@ -373,16 +379,16 @@ def build_markdown(ideas: list[dict], sources: dict, title: str) -> str:
         "",
         "## Sources",
         "",
-        "| source | ideas | backlog | hours |",
-        "|---|---|---|---|",
+        "| source | kind | ideas | backlog | hours |",
+        "|---|---|---|---|---|",
     ]
-    used = {i["source"] for i in ideas}
-    for sid in sorted(used, key=lambda s: sources.get(s, {}).get("short", s).lower()):
+    for sid in sorted(sources, key=lambda s: sources[s].get("short", s).lower()):
         group = [i for i in ideas if i["source"] == sid]
         n_backlog = sum(1 for i in group if i["status"] == "backlog")
         hrs = sum(i["hours"] for i in group if i["status"] == "backlog")
         label = sources.get(sid, {}).get("short", sid)
-        out.append(f"| {label} (`{sid}`) | {len(group)} | {n_backlog} | {hrs} |")
+        kind = sources.get(sid, {}).get("kind", "other")
+        out.append(f"| {label} (`{sid}`) | {kind} | {len(group)} | {n_backlog} | {hrs} |")
 
     out += [
         "",
@@ -801,12 +807,11 @@ def cmd_list() -> None:
 def cmd_sources() -> None:
     sources = load_sources()
     ideas = load_ideas(sources)
-    rows = [("SOURCE", "TITLE", "IDEAS", "BACKLOG", "HOURS")]
+    rows = [("SOURCE", "KIND", "TITLE", "IDEAS", "BACKLOG", "HOURS")]
     for sid in sorted(sources, key=lambda s: sources[s]["short"].lower()):
         group = [i for i in ideas if i["source"] == sid]
-        if not group:
-            continue
-        rows.append((sid, sources[sid]["short"][:40], str(len(group)),
+        rows.append((sid, str(sources[sid].get("kind", "other")), sources[sid]["short"][:32],
+                     str(len(group)),
                      str(sum(1 for i in group if i["status"] == "backlog")),
                      str(sum(i["hours"] for i in group if i["status"] == "backlog"))))
     widths = [max(len(r[c]) for r in rows) for c in range(len(rows[0]))]
@@ -985,14 +990,22 @@ Conditions, metrics, seeds, and the control.
 
 SOURCE_TEMPLATE = """---
 id: source-slug
-title: "Paper or project title"
+title: "Paper, post, or feature title"
 short: "Short label"
+kind: other
+url: ""
+author: ""
+date: ""
+local_dir: ""
 arxiv: ""
 pdf_url: ""
 status: active
 ---
 
-# Paper or project title
+# Paper, post, or feature title
+
+## Documents
+- `sources/source-slug/` local copies, if any
 
 ## What it claims
 
@@ -1111,28 +1124,53 @@ def init_here(title: str, directory: Path) -> None:
     print("next: research-board new-source <slug> --title \"...\"")
 
 
-def new_source(slug: str, title: str, short: str = "", arxiv: str = "", pdf_url: str = "") -> None:
+def new_source(slug: str, title: str, short: str = "", arxiv: str = "",
+               pdf_url: str = "", kind: str = "other", url: str = "",
+               author: str = "", date: str = "", local_dir: str = "",
+               files: list[str] | None = None) -> None:
     _check_id(slug, "source slug")
     SOURCES.mkdir(exist_ok=True)
     path = SOURCES / f"{slug}.md"
     if path.exists():
         raise SystemExit(f"{path} already exists")
+    art_dir = SOURCES / slug
+    copied: list[str] = []
+    for f in files or []:
+        src = Path(f).expanduser()
+        if not src.is_file():
+            raise SystemExit(f"no such file: {src}")
+        art_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, art_dir / src.name)
+        copied.append(src.name)
+    if not local_dir and art_dir.is_dir():
+        local_dir = f"sources/{slug}"
+    docs = ""
+    if copied:
+        docs = "## Documents\n" + "\n".join(f"- `sources/{slug}/{n}`" for n in copied) + "\n\n"
     path.write_text(
         "---\n"
         f"id: {slug}\n"
         f"title: {json.dumps(title)}\n"
         f"short: {json.dumps(short or title)}\n"
+        f"kind: {json.dumps(kind)}\n"
+        f"url: {json.dumps(url)}\n"
+        f"author: {json.dumps(author)}\n"
+        f"date: {json.dumps(date)}\n"
+        f"local_dir: {json.dumps(local_dir)}\n"
         f"arxiv: {json.dumps(arxiv)}\n"
         f"pdf_url: {json.dumps(pdf_url)}\n"
         "status: active\n"
         "---\n\n"
         f"# {title}\n\n"
+        f"{docs}"
         "## What it claims\n\n"
         "## Limitations and follow-ups\n\n"
         "## Why these ideas\n",
         encoding="utf-8",
     )
     print(f"created {path}")
+    if copied:
+        print(f"copied {len(copied)} file(s) into {art_dir}")
 
 
 def new_idea(idea_id: str, source: str, title: str) -> None:
@@ -1282,6 +1320,14 @@ def main() -> None:
     ns.add_argument("slug")
     ns.add_argument("--title", required=True)
     ns.add_argument("--short", default="")
+    ns.add_argument("--kind", default="other",
+                    choices=["paper", "blog", "feature", "docs", "repo", "talk", "dataset", "other"])
+    ns.add_argument("--url", default="", help="canonical link for a blog, feature, docs, or repo")
+    ns.add_argument("--author", default="")
+    ns.add_argument("--date", default="")
+    ns.add_argument("--local-dir", default="", help="folder of local artifacts (default: sources/<slug>)")
+    ns.add_argument("--file", action="append", default=[], dest="files",
+                    help="copy a local file into sources/<slug>/ (repeatable)")
     ns.add_argument("--arxiv", default="")
     ns.add_argument("--pdf-url", default="")
     ni = sub.add_parser("new-idea")
@@ -1322,7 +1368,8 @@ def main() -> None:
     elif args.cmd == "serve":
         cmd_serve(args.port)
     elif args.cmd == "new-source":
-        new_source(args.slug, args.title, args.short, args.arxiv, args.pdf_url)
+        new_source(args.slug, args.title, args.short, args.arxiv, args.pdf_url,
+                   args.kind, args.url, args.author, args.date, args.local_dir, args.files)
         build()
     elif args.cmd == "new-idea":
         new_idea(args.id, args.source, args.title)

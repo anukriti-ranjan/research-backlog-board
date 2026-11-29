@@ -20,9 +20,9 @@ board.py             parser, scorer, static board, local server (stdlib only)
 ## What ships vs what stays local
 
 This repo is the tool plus an empty skeleton. `ideas/*.md`, `sources/*.md`,
-`archive/`, and the generated board are git-ignored; only the tool, templates,
-and docs are versioned. A clone is a private board. Never force-add personal
-content to a shared remote.
+`sources/<slug>/` artifacts, `archive/`, and the generated board are git-ignored;
+only the tool, templates, and docs are versioned. A clone is a private board.
+Never force-add personal content to a shared remote.
 
 ## Non-negotiables
 
@@ -70,21 +70,35 @@ to decide whether to start.
 5. Is the idea at most ~30 h for a first pass? If not, split it or cut it.
 6. Does it depend on another idea? Set `depends_on` and order it after.
 7. Is the source already at four live ideas? Archive the weakest first.
+8. Does the source record `kind` and a canonical `url` (paper, blog, feature,
+   docs, repo)?
 
 An idea that fails 2, 3, or 4 is not ready for `backlog`; fix the fields or
 archive it.
 
-## Adding a paper and its ideas
+## Adding a source and its ideas
+
+A source is anything with a claim to build on: a paper, blog post, feature
+launch, docs page, repo, talk, or dataset. Record its `kind` and canonical
+`url`; copy local artifacts into `sources/<slug>/`.
 
 ```bash
-research-board new-source <slug> --title "Paper title" --short "Short label" --arxiv "XXXX.XXXXX"
+# paper
+research-board new-source <slug> --kind paper --title "Paper title" --short "Short label" --arxiv "XXXX.XXXXX"
+
+# blog / feature launch, with local copies
+research-board new-source <slug> --kind feature --title "Feature title" --short "Short label" \
+  --url "https://..." --file ~/Downloads/post.pdf
+
 research-board new-idea <idea-id> --source <slug> --title "One-line claim"
 # edit ideas/<idea-id>.md: five prose sections + the three decision fields
 research-board build
 ```
 
 Generate broadly if useful, but keep only 3-4 live ideas per source. The rest go
-to `archive/` with a reason.
+to `archive/` with a reason. A source with 0 ideas still appears in
+`research-board sources` and in the BOARD.md Sources table, so you can see what
+has been ingested but not yet turned into ideas.
 
 ## Status transitions
 

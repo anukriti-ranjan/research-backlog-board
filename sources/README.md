@@ -2,14 +2,48 @@
 
 Two things live here.
 
-1. `<slug>.md` — one metadata file per paper or project. Every idea points at it with `source: <slug>`. Fields: `id`, `title`, `short` (label on cards), `arxiv`, `pdf_url`, `status`, plus notes on claims, limitations, and why the ideas exist.
-2. Local PDFs — git-ignored via `sources/*.pdf`. Name them `<arxiv-id>.pdf`, for example `2611.34147.pdf`.
+1. `<slug>.md` — one metadata file per source. A source can be a paper, blog
+   post, feature launch, docs page, repo, talk, or dataset. Every idea points at
+   it with `source: <slug>`.
+2. `<slug>/` — optional local artifacts (PDFs, saved HTML, screenshots, notes).
+   Git-ignored; the board never reads them.
 
-The board reads the metadata, not the PDF. Anyone can reproduce the source from `pdf_url`.
+Metadata fields:
 
-If you need PDFs versioned (private corpus, no stable URL), use Git LFS and remove `sources/*.pdf` from `.gitignore`. Do not commit PDFs directly to a code repo.
+| field | meaning |
+|---|---|
+| `id` | slug used by `source:` in ideas |
+| `title` | full title |
+| `short` | label on cards and filters |
+| `kind` | `paper`, `blog`, `feature`, `docs`, `repo`, `talk`, `dataset`, `other` |
+| `url` | canonical link (blog/feature/docs/repo); optional for papers |
+| `author` | person or org |
+| `date` | publication or launch date |
+| `local_dir` | folder of local artifacts, e.g. `sources/code-mode` |
+| `arxiv` | optional arXiv id |
+| `pdf_url` | optional canonical PDF |
+| `status` | free text (`active`, `paused`, `done`) |
 
-## Current
+Scaffold one:
 
-- `nvidia-context-2611.34147.md` — Letting Models Manage Their Own Context: Where We Stand (NVIDIA, 2026)
-- `2611.34147.pdf` — local copy, ignored by git
+```bash
+# a paper
+research-board new-source nvidia-context-2611.34147 \
+  --kind paper --title "Letting Models Manage Their Own Context" \
+  --short "NVIDIA context mgmt" --arxiv 2611.34147
+
+# a blog post / feature launch, with local copies
+research-board new-source code-mode \
+  --kind feature --title "Code Mode: agents that write code instead of calling tools" \
+  --short "Code Mode" --url "https://example.com/code-mode" \
+  --file "~/Downloads/cloudflare-code-mode.pdf" \
+  --file "~/Downloads/anthropic-code-execution.pdf"
+```
+
+`--file` copies each file into `sources/<slug>/` and records the folder in
+`local_dir`. The board reads the metadata, not the artifacts; anyone can
+reproduce the source from `url`.
+
+If you need artifacts versioned (private corpus, no stable URL), use Git LFS and
+remove the `sources/*` ignore rule. Do not commit binaries directly to a code
+repo.
