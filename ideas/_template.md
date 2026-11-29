@@ -12,6 +12,9 @@ hours: 40
 data_status: partial
 data: "Name the dataset and what is missing"
 compute: "Hardware or dollar estimate"
+min_viable_evidence: "Smallest result that would justify continuing."
+resource_requirement: "Data: ...; GPU: ...; API/model: ...; tokens: ...; cost: ..."
+kill_criterion: "Kill this direction if ..."
 depends_on: []
 kill_reason: ""
 one_liner: "The claim in one sentence."

@@ -136,14 +136,10 @@ generated files (`BOARD.md`, `board.html`, `index.html`) out of hand edits.
 
 Each source gets at most 3-4 live ideas. This is deliberate: ten candidates per paper is a reading list, not a plan. Generate broadly if you want, then keep the best few and move the rest to `archive/` with a one-line reason.
 
-The current NVIDIA source keeps four:
-
-1. `ctx-calibration` — do models know how full their context is?
-2. `ctx-timing` — separate *when* to compact from *what* to keep.
-3. `ctx-testbed` — a procedural long-horizon testbed with known ground truth.
-4. `ctx-archive` — is retrievability worth the archive's complexity?
-
-Everything else is in `archive/`: the meter-format study, constraint preservation, open-weight replication, dollar-cost analysis, and the five killed ideas.
+When several ideas share infrastructure, order them by prerequisite, not by
+score. A small P0 testbed often comes before the experiments that depend on it;
+set `priority` accordingly and record the link in `depends_on`. A cheap P0 that
+tests the weakest assumption is worth more than a large P2 that assumes it away.
 
 ## Data model
 
@@ -164,6 +160,9 @@ Idea frontmatter:
 | `data_status` | `available`, `partial`, `create` |
 | `data` | exact datasets and what is missing |
 | `compute` | hardware or dollar estimate |
+| `min_viable_evidence` | smallest result that would justify continuing |
+| `resource_requirement` | dataset, GPU, API/model, token budget, cost |
+| `kill_criterion` | pre-registered condition that would kill the idea |
 | `depends_on` | ids that must land first |
 | `kill_reason` | required when killed |
 | `one_liner` | the claim in one sentence |
@@ -196,6 +195,16 @@ effort     = 1 / (1 + hours / 60)
 ```
 
 Manual `priority` wins for backlog; the score breaks ties and exposes bad estimates. If a high-score idea keeps losing to a lower-score one, either the estimate is wrong or the priority is dishonest — that mismatch is the useful signal.
+
+## Budget and ordering
+
+Estimates are initial-investigation budgets, not publication commitments. Keep
+the whole backlog under roughly 90 h and 20 experiment cells until the weakest
+assumption has been tested; per idea, 12-30 h is a first pass. `priority`
+encodes execution order, so prerequisites (P0) come first even when a later
+experiment scores higher; `depends_on` records that prerequisite explicitly.
+Each idea's `min_viable_evidence` is the continue-or-stop gate, and
+`kill_criterion` is pre-registered so sunk cost cannot rewrite it.
 
 ## Sharing and packaging
 

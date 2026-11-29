@@ -116,7 +116,7 @@ def _default_root() -> Path:
 ROOT = _default_root()
 IDEAS = ROOT / "ideas"
 SOURCES = ROOT / "sources"
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 STATUSES = ["backlog", "active", "killed-feasibility", "killed-impact", "done"]
 LABELS = {
@@ -132,7 +132,8 @@ RISK = {"low": 1.00, "medium": 0.85, "high": 0.65}
 REQUIRED = [
     "id", "title", "source", "status", "priority", "impact", "feasibility",
     "assumption_risk", "experiments", "hours", "data_status", "data",
-    "compute", "depends_on", "kill_reason", "one_liner",
+    "compute", "min_viable_evidence", "resource_requirement", "kill_criterion",
+    "depends_on", "kill_reason", "one_liner",
 ]
 SAFE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 
@@ -363,7 +364,8 @@ def build_markdown(ideas: list[dict], sources: dict, title: str) -> str:
         out.append(f"| {LABELS[s]} | {counts[s]} |")
     out += [
         "",
-        f"Backlog load: **{backlog_exp} experiment cells, {backlog_hours} h**.",
+        f"Initial-investigation load: **{backlog_exp} experiment cells, {backlog_hours} h** "
+        "(budgets, not publication commitments).",
         "",
         "Priority score = impact x feasibility x confidence / effort, scaled to ~0-10. "
         "Confidence discounts shaky assumptions (low 1.00, medium 0.85, high 0.65); "
@@ -412,6 +414,12 @@ def build_markdown(ideas: list[dict], sources: dict, title: str) -> str:
                 f"`source {label} · impact {i['impact']} · feasibility {i['feasibility']} · "
                 f"assumption risk {i['assumption_risk']} · {i['experiments']} experiment cells · "
                 f"{i['hours']} h · data {i['data_status']} · score {score(i)} · priority {i.get('priority')}`",
+                "",
+                f"**Minimum viable evidence:** {i['min_viable_evidence']}",
+                "",
+                f"**Resource requirement:** {i['resource_requirement']}",
+                "",
+                f"**Kill criterion:** {i['kill_criterion']}",
                 "",
             ]
             if i["status"].startswith("killed") and i.get("kill_reason"):
@@ -654,6 +662,18 @@ $columns
 """)
 
 
+def decision_html(idea: dict) -> str:
+    """The three decision fields, rendered into the card's detail/modal."""
+    return (
+        "<h4>Minimum viable evidence</h4>"
+        f"<p>{_inline(str(idea['min_viable_evidence']))}</p>"
+        "<h4>Resource requirement</h4>"
+        f"<p>{_inline(str(idea['resource_requirement']))}</p>"
+        "<h4>Kill criterion</h4>"
+        f"<p>{_inline(str(idea['kill_criterion']))}</p>"
+    )
+
+
 def card_html(idea: dict, sources: dict) -> str:
     sid = idea["source"]
     meta = sources.get(sid, {})
@@ -679,7 +699,7 @@ def card_html(idea: dict, sources: dict) -> str:
     <span class="b">data {html.escape(idea['data_status'])}</span>
   </div>
   <div class="meta"><span class="prio">priority {idea.get('priority', '')}</span>{kill}<span class="hint">details</span></div>
-  <div class="detail" hidden>{md_to_html(idea['_body'])}</div>
+  <div class="detail" hidden>{md_to_html(idea['_body'])}{decision_html(idea)}</div>
 </article>"""
 
 
@@ -933,6 +953,9 @@ hours: 40
 data_status: partial
 data: "Name the dataset and what is missing"
 compute: "Hardware or dollar estimate"
+min_viable_evidence: "Smallest result that would justify continuing."
+resource_requirement: "Data: ...; GPU: ...; API/model: ...; tokens: ...; cost: ..."
+kill_criterion: "Kill this direction if ..."
 depends_on: []
 kill_reason: ""
 one_liner: "The claim in one sentence."
