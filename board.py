@@ -3,7 +3,7 @@
 
 Source of truth:
   ideas/*.md      one file per idea (frontmatter + prose)
-  sources/*.md    one file per paper or project the ideas came from
+  sources/*.md    one file per source (paper, blog, feature, docs, repo, ...)
   board.md        optional board title
 
 Usage:
@@ -17,6 +17,7 @@ Usage:
   research-board fetch IDEA [--to DIR]
   research-board export IDEA --to ../experiment-dir
   research-board prompt [IDEA]
+  research-board prompt-source FOLDER
   research-board use /path/to/backlog
   research-board where
   research-board new-source SLUG --title "Paper title"
@@ -116,7 +117,7 @@ def _default_root() -> Path:
 ROOT = _default_root()
 IDEAS = ROOT / "ideas"
 SOURCES = ROOT / "sources"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 STATUSES = ["backlog", "active", "killed-feasibility", "killed-impact", "done"]
 LABELS = {
@@ -899,6 +900,25 @@ def cmd_prompt(idea_id: str = "") -> None:
     print(f"The board is at {ROOT}; each step updates ideas/{idea_id}.md and rebuilds.")
 
 
+def cmd_prompt_source(folder: str) -> None:
+    """Emit a ready-to-paste handoff for framing hypotheses from a folder."""
+    target = Path(folder).expanduser().resolve()
+    if not target.is_dir():
+        raise SystemExit(f"not a folder: {target}")
+    guide = ROOT / "prompts" / "frame-source.md"
+    if not guide.is_file():
+        guide = ROOT / "AGENTS.md"
+    print(f"Work on the research board at {ROOT}.\n")
+    print(f"Read {guide} and follow it exactly for this folder:")
+    print(f"  {target}\n")
+    print("Start with `research-board where` to confirm the board, then read")
+    print("AGENTS.md, board.md, sources/_template.md, and ideas/_template.md.")
+    print("Ingest the folder as one or more sources, frame at most 3-4 live ideas")
+    print("per source (with min_viable_evidence, resource_requirement, and")
+    print("kill_criterion), then run `research-board build` and show the cards.\n")
+    print("Do not edit BOARD.md, board.html, index.html, or board.md.")
+
+
 def cmd_serve(port: int) -> None:
     build(served=True)
 
@@ -1309,6 +1329,8 @@ def main() -> None:
     st.add_argument("status", choices=STATUSES)
     pr = sub.add_parser("prompt")
     pr.add_argument("id", nargs="?", default="")
+    psrc = sub.add_parser("prompt-source")
+    psrc.add_argument("folder")
     ex = sub.add_parser("export")
     ex.add_argument("id")
     ex.add_argument("--to", required=True, help="experiment folder to create or populate")
@@ -1363,6 +1385,8 @@ def main() -> None:
         cmd_status(args.status)
     elif args.cmd == "prompt":
         cmd_prompt(args.id)
+    elif args.cmd == "prompt-source":
+        cmd_prompt_source(args.folder)
     elif args.cmd == "export":
         cmd_export(args.id, Path(args.to), args.remote, args.git)
     elif args.cmd == "serve":

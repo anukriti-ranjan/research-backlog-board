@@ -112,6 +112,20 @@ research-board status active
 research-board status done
 ```
 
+### Framing ideas from a folder
+
+When you have a folder of papers, blogs, or feature docs and want new ideas
+instead of starting an existing one:
+
+```bash
+research-board prompt-source /path/to/folder
+```
+
+That prints a handoff telling the agent to read `prompts/frame-source.md`,
+ingest the folder as one or more sources, keep at most 3-4 ideas per source,
+fill the three decision fields, and rebuild the board. Paste it into any agent,
+from any directory.
+
 `status` reads the idea id and board path from `.research-board`, edits
 `ideas/<id>.md`, and rebuilds. From anywhere else, use
 `research-board move <id> <status>`.

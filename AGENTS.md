@@ -152,6 +152,16 @@ To print a ready-to-paste handoff for another agent:
 research-board prompt <idea-id>
 ```
 
+To hand an agent a folder of new sources (papers, blogs, feature docs) for
+hypothesis framing:
+
+```bash
+research-board prompt-source /path/to/folder
+```
+
+That handoff points at `prompts/frame-source.md`, which sets the ingestion and
+3-4-ideas-per-source rules; `AGENTS.md` still wins.
+
 If the board is hosted on a remote, an off-machine agent clones the board, edits
 only the `status:` line in `ideas/<idea-id>.md`, commits, and pushes or opens a
 PR; CI rebuilds and republishes. Derive the remote from the exported repo's
