@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "research-board"
+version = "0.5.0"
+description = "One global research idea backlog: markdown sources to a static kanban"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Anukriti Ranjan" }]
+keywords = ["research", "kanban", "planning", "agents", "reproducibility"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Scientific/Engineering",
+]
+
+[project.scripts]
+research-board = "board:main"
+board = "board:main"
+
+[tool.setuptools]
+py-modules = ["board"]

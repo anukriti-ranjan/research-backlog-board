@@ -1,0 +1,28 @@
+# Python / build artifacts
+__pycache__/
+*.pyc
+.venv/
+dist/
+build/
+*.egg-info/
+_site/
+.DS_Store
+
+# Personal board content. The public repo ships the tool plus an empty
+# skeleton, so every clone becomes its own private board. Templates stay
+# tracked; real ideas, sources and archives stay local.
+ideas/*.md
+!ideas/_template.md
+sources/*.md
+!sources/_template.md
+!sources/README.md
+archive/
+
+# Generated from ideas/ + sources/ by `research-board build`
+BOARD.md
+board.html
+index.html
+
+# Local pointers and binaries
+.research-board
+sources/*.pdf
